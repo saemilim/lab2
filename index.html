@@ -196,18 +196,56 @@
     }
 
     // ==== JS: EVENTS ==== (wt-interaction fills these implementations)
-    function selectRequest() {}
-    function applyFilter() {}
+    function selectRequest(id) {
+      state.selectedId = getById(id) ? id : null;
+      render();
+    }
+    function applyFilter(value) {
+      var nextFilter = ["ALL", "P0", "P1", "P2"].indexOf(value) >= 0 ? value : "ALL";
+      state.filter = nextFilter;
+      if (state.selectedId && !getSortedFilteredRequests().some(function (request) { return request.id === state.selectedId; })) state.selectedId = null;
+      saveState();
+      render();
+    }
 
     // ==== JS: PERSIST ==== (wt-interaction fills these implementations; DEC-002)
-    function probePersistence() {}
-    function loadState() {}
-    function saveState() {}
+    function probePersistence() {
+      try {
+        var probeKey = STORAGE_KEY + ".probe";
+        window.localStorage.setItem(probeKey, "1");
+        window.localStorage.removeItem(probeKey);
+        state.persistenceAvailable = true;
+      } catch (error) { state.persistenceAvailable = false; }
+    }
+    function loadState() {
+      if (!state.persistenceAvailable) return;
+      try {
+        var saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "null");
+        if (saved && ["ALL", "P0", "P1", "P2"].indexOf(saved.filter) >= 0) state.filter = saved.filter;
+      } catch (error) { state.filter = "ALL"; }
+    }
+    function saveState() {
+      if (!state.persistenceAvailable) return;
+      try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ filter: state.filter })); }
+      catch (error) { state.persistenceAvailable = false; }
+    }
 
     // ==== JS: INIT ==== (shared order)
     function init() {
       probePersistence();
       loadState();
+      els.filterSelect.addEventListener("change", function (event) { applyFilter(event.target.value); });
+      els.appList.addEventListener("click", function (event) {
+        var row = event.target.closest(".list-item");
+        if (row) selectRequest(row.dataset.id);
+      });
+      els.appList.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        var row = event.target.closest(".list-item");
+        if (!row) return;
+        event.preventDefault();
+        selectRequest(row.dataset.id);
+      });
       render();
     }
     init();
