@@ -33,19 +33,40 @@
     #list-region, #detail-panel { min-width: 0; }
 
     /* ==== STYLE: TOOLBAR ==== */
-    /* wt-ui owns the toolbar presentation. */
+    #toolbar { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+    #app-title { margin: 0; margin-right: auto; font-size: 1.35rem; }
+    #filter-select { min-height: 2.25rem; padding: .25rem .5rem; }
+    #persistence-notice { flex-basis: 100%; margin: 0; color: #b42318; }
 
     /* ==== STYLE: LIST ==== */
-    /* wt-ui owns list rows and priority/type badges. */
+    #app-list { display: grid; gap: .5rem; list-style: none; margin: 0; padding: 0; }
+    .list-item { display: grid; gap: .35rem; padding: .8rem; border: 1px solid #d0d5dd; border-radius: .5rem; background: #fff; cursor: pointer; }
+    .list-item[aria-selected="true"] { background: var(--color-selected-bg); outline: 2px solid #53b1fd; }
+    .list-item__title { font-weight: 700; }
+    .list-item__meta { display: flex; gap: .5rem; flex-wrap: wrap; color: #475467; font-size: .9rem; }
+    .badge-priority, .badge-type, .review-flag { display: inline-block; padding: .1rem .4rem; border-radius: .25rem; font-size: .75rem; font-weight: 700; }
+    .badge-priority { color: #fff; background: var(--color-p2); }
+    .badge-priority[data-priority="P0"] { background: var(--color-p0); }
+    .badge-priority[data-priority="P1"] { background: var(--color-p1); }
+    .badge-type { background: #eaecf0; }
+    .review-flag { color: #b42318; background: #fef3f2; }
 
     /* ==== STYLE: DETAIL ==== */
-    /* wt-ui owns the read-only detail presentation. */
+    #detail-panel { padding: 1rem; border: 1px solid #d0d5dd; border-radius: .5rem; background: #fff; }
+    #detail-panel h2 { margin-top: 0; }
+    #detail-panel dl { display: grid; grid-template-columns: minmax(6rem, auto) 1fr; gap: .6rem; }
+    #detail-panel dt { color: #667085; font-weight: 600; }
+    #detail-panel dd { margin: 0; }
 
     /* ==== STYLE: STATE-MSG ==== */
-    /* wt-ui owns hidden state messages and persistence notice. */
+    #list-empty, #detail-empty { color: #667085; }
 
     /* ==== STYLE: RESPONSIVE ==== */
-    /* wt-ui owns the mobile layout rules. */
+    @media (max-width: 767px) {
+      #app-root { grid-template-columns: minmax(0, 1fr); }
+      #toolbar { align-items: flex-start; }
+      #app-title { flex-basis: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -139,9 +160,35 @@
     }
 
     // ==== JS: RENDER ==== (wt-ui fills these implementations)
-    function renderList() {}
-    function renderDetail() {}
-    function renderToolbar() {}
+    function renderList() {
+      var requests = getSortedFilteredRequests();
+      els.appList.innerHTML = requests.map(function (request) {
+        var assignee = request.assignee || "미지정";
+        var review = request.needsReview === "필요" ? '<span class="review-flag">리뷰 필요</span>' : "";
+        return '<li class="list-item" data-id="' + request.id + '" tabindex="0" role="option" aria-selected="' + (state.selectedId === request.id ? "true" : "false") + '">' +
+          '<span class="list-item__title">' + request.title + '</span>' +
+          '<span class="list-item__meta"><span class="badge-priority" data-priority="' + request.priority + '">' + request.priority + '</span>' +
+          '<span class="badge-type">' + request.type + '</span>' + review + '<span>' + assignee + '</span></span></li>';
+      }).join("");
+      els.listEmpty.hidden = requests.length !== 0;
+    }
+    function renderDetail() {
+      var request = getById(state.selectedId);
+      var hasRequest = request !== null && getSortedFilteredRequests().some(function (item) { return item.id === request.id; });
+      els.detailEmpty.hidden = hasRequest;
+      els.detailContent.hidden = !hasRequest;
+      if (!hasRequest) return;
+      els.detailTitle.textContent = request.title;
+      els.detailPriority.textContent = request.priority;
+      els.detailReview.textContent = request.needsReview;
+      els.detailAssignee.textContent = request.assignee || "미지정";
+      els.detailNextAction.textContent = request.nextAction;
+      els.detailType.textContent = request.type;
+    }
+    function renderToolbar() {
+      els.filterSelect.value = state.filter;
+      els.persistenceNotice.hidden = state.persistenceAvailable;
+    }
     function render() {
       renderToolbar();
       renderList();
