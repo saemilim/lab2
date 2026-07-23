@@ -17,6 +17,8 @@
     if (first) { first.focus(); first.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); }
     check("TEST-007", first && first.getAttribute("tabindex") === "0" && first.getAttribute("role") === "option", "keyboard semantics");
     var filter = document.querySelector("#filter-select");
+    var p1Row = Array.from(document.querySelectorAll(".list-item")).find(function (row) { return row.querySelector(".badge-priority").textContent === "P1"; });
+    if (p1Row) p1Row.click();
     filter.value = "P0"; filter.dispatchEvent(new Event("change", { bubbles: true }));
     check("TEST-008", Array.from(document.querySelectorAll(".badge-priority")).every(function (e) { return e.textContent === "P0"; }), "P0 filter");
     check("TEST-008b", document.querySelector("#detail-content").hidden, "filtered selection cleared");
