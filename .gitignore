@@ -1,0 +1,8 @@
+.tools/
+.venv/
+__pycache__/
+*.pyc
+offline/
+bakerydemo/bakerydemodb
+bakerydemo/.venv/
+.env
